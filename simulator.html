@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<link rel="shortcut icon" href="favicon.ico">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>三体运动模拟</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        body {
+            background-color: #ffffff;
+            color: #333333;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        h1 {
+            font-size: 24px;
+            font-weight: normal;
+            margin-bottom: 30px;
+            color: #222;
+            letter-spacing: 2px;
+            opacity: 0;
+            animation: fadeIn 1.5s ease-out forwards;
+        }
+        
+        .phase {
+            display: none;
+            width: 100%;
+            text-align: center;
+        }
+        
+        .active {
+            display: block;
+            animation: fadeIn 1s ease-out;
+        }
+        
+        .sliders {
+            width: 100%;
+            margin: 20px 0;
+        }
+        
+        .slider-container {
+            margin: 15px 0;
+            padding: 0 20px;
+        }
+        
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            color: #555;
+            font-size: 14px;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 4px;
+            background: #ddd;
+            -webkit-appearance: none;
+            appearance: none;
+            outline: none;
+            border-radius: 2px;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #333;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb:hover {
+            background: #000;
+            transform: scale(1.2);
+        }
+        
+        button {
+            background: #333;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            margin-top: 20px;
+            cursor: pointer;
+            font-size: 16px;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            background: #000;
+            transform: translateY(-2px);
+        }
+        
+        #simulation-canvas {
+            border: 1px solid #ddd;
+            margin-top: 20px;
+            background: #f8f8f8;
+        }
+        
+        .instructions {
+            color: #777;
+            font-size: 14px;
+            margin: 15px 0;
+            line-height: 1.6;
+        }
+        
+        .special-event {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 20px 40px;
+            font-size: 24px;
+            display: none;
+            z-index: 100;
+            animation: fadeInOut 3s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes fadeInOut {
+            0% { opacity: 0; }
+            20% { opacity: 1; }
+            80% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        
+        .star-info {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 10px;
+            font-size: 12px;
+            border-radius: 4px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>三体运动模拟器</h1>
+        
+        <div id="phase1" class="phase active">
+            <div class="instructions">请使用滑动条设置三个恒星的质量和初始速度</div>
+            
+            <div class="sliders">
+                <div class="slider-container">
+                    <div class="slider-label">
+                        <span>质量 1</span>
+                        <span id="mass1-value">1.0</span>
+                    </div>
+                    <input type="range" id="mass1" min="0.1" max="5" step="0.1" value="1.0">
+                </div>
+                
+                <div class="slider-container">
+                    <div class="slider-label">
+                        <span>质量 2</span>
+                        <span id="mass2-value">1.0</span>
+                    </div>
+                    <input type="range" id="mass2" min="0.1" max="5" step="0.1" value="1.0">
+                </div>
+                
+                <div class="slider-container">
+                    <div class="slider-label">
+                        <span>质量 3</span>
+                        <span id="mass3-value">1.0</span>
+                    </div>
+                    <input type="range" id="mass3" min="0.1" max="5" step="0.1" value="1.0">
+                </div>
+                
+                <div class="slider-container">
+                    <div class="slider-label">
+                        <span>速度 1</span>
+                        <span id="velocity1-value">0.5</span>
+                    </div>
+                    <input type="range" id="velocity1" min="0" max="2" step="0.1" value="0.5">
+                </div>
+                
+                <div class="slider-container">
+                    <div class="slider-label">
+                        <span>速度 2</span>
+                        <span id="velocity2-value">0.5</span>
+                    </div>
+                    <input type="range" id="velocity2" min="0" max="2" step="0.1" value="0.5">
+                </div>
+                
+                <div class="slider-container">
+                    <div class="slider-label">
+                        <span>速度 3</span>
+                        <span id="velocity3-value">0.5</span>
+                    </div>
+                    <input type="range" id="velocity3" min="0" max="2" step="0.1" value="0.5">
+                </div>
+            </div>
+            
+            <button id="to-phase2">下一步</button>
+        </div>
+        
+        <div id="phase2" class="phase">
+            <div class="instructions">请在画布上点击三个位置作为恒星的初始位置</div>
+            <canvas id="position-canvas" width="600" height="400"></canvas>
+            <button id="to-phase3">开始模拟</button>
+        </div>
+        
+        <div id="phase3" class="phase">
+            <canvas id="simulation-canvas" width="600" height="400"></canvas>
+            <div class="controls">
+                <button id="restart">重新开始</button>
+                <button id="pause">暂停</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="special-event" class="special-event"></div>
+    <div class="star-info" id="star-info"></div>
+
+    <script>
+        // DOM元素
+        const phase1 = document.getElementById('phase1');
+        const phase2 = document.getElementById('phase2');
+        const phase3 = document.getElementById('phase3');
+        const toPhase2Btn = document.getElementById('to-phase2');
+        const toPhase3Btn = document.getElementById('to-phase3');
+        const restartBtn = document.getElementById('restart');
+        const pauseBtn = document.getElementById('pause');
+        const positionCanvas = document.getElementById('position-canvas');
+        const simulationCanvas = document.getElementById('simulation-canvas');
+        const specialEvent = document.getElementById('special-event');
+        const starInfo = document.getElementById('star-info');
+        
+        // 获取滑动条和显示值
+        const mass1 = document.getElementById('mass1');
+        const mass2 = document.getElementById('mass2');
+        const mass3 = document.getElementById('mass3');
+        const velocity1 = document.getElementById('velocity1');
+        const velocity2 = document.getElementById('velocity2');
+        const velocity3 = document.getElementById('velocity3');
+        
+        const mass1Value = document.getElementById('mass1-value');
+        const mass2Value = document.getElementById('mass2-value');
+        const mass3Value = document.getElementById('mass3-value');
+        const velocity1Value = document.getElementById('velocity1-value');
+        const velocity2Value = document.getElementById('velocity2-value');
+        const velocity3Value = document.getElementById('velocity3-value');
+        
+        // 更新滑动条值显示
+        mass1.addEventListener('input', () => mass1Value.textContent = mass1.value);
+        mass2.addEventListener('input', () => mass2Value.textContent = mass2.value);
+        mass3.addEventListener('input', () => mass3Value.textContent = mass3.value);
+        velocity1.addEventListener('input', () => velocity1Value.textContent = velocity1.value);
+        velocity2.addEventListener('input', () => velocity2Value.textContent = velocity2.value);
+        velocity3.addEventListener('input', () => velocity3Value.textContent = velocity3.value);
+        
+        // 恒星数据
+        let stars = [];
+        let positionsSelected = 0;
+        let animationId = null;
+        let isPaused = false;
+        
+        // 初始化画布上下文
+        const posCtx = positionCanvas.getContext('2d');
+        const simCtx = simulationCanvas.getContext('2d');
+        
+        // 转到第二阶段：选择位置
+        toPhase2Btn.addEventListener('click', () => {
+            phase1.classList.remove('active');
+            phase2.classList.add('active');
+            drawPositionCanvas();
+        });
+        
+        // 绘制位置选择画布
+        function drawPositionCanvas() {
+            posCtx.clearRect(0, 0, positionCanvas.width, positionCanvas.height);
+            posCtx.strokeStyle = '#ddd';
+            posCtx.strokeRect(0, 0, positionCanvas.width, positionCanvas.height);
+            
+            posCtx.font = '14px Arial';
+            posCtx.fillStyle = '#999';
+            posCtx.textAlign = 'center';
+            posCtx.fillText('点击选择三个初始位置', positionCanvas.width/2, 30);
+            
+            // 绘制已选择的点
+            for (let i = 0; i < positionsSelected; i++) {
+                const star = stars[i];
+                posCtx.beginPath();
+                posCtx.arc(star.x, star.y, 8, 0, Math.PI * 2);
+                posCtx.fillStyle = '#333';
+                posCtx.fill();
+                
+                posCtx.fillStyle = '#fff';
+                posCtx.font = '12px Arial';
+                posCtx.fillText(i+1, star.x, star.y+4);
+            }
+        }
+        
+        // 处理位置选择
+        positionCanvas.addEventListener('click', (e) => {
+            if (positionsSelected >= 3) return;
+            
+            const rect = positionCanvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            stars[positionsSelected] = {
+                x: x,
+                y: y,
+                vx: 0,
+                vy: 0,
+                mass: parseFloat([mass1.value, mass2.value, mass3.value][positionsSelected]),
+                radius: 10 * parseFloat([mass1.value, mass2.value, mass3.value][positionsSelected])
+            };
+            
+            positionsSelected++;
+            drawPositionCanvas();
+            
+            if (positionsSelected === 3) {
+                toPhase3Btn.disabled = false;
+            }
+        });
+        
+        // 初始化速度
+        toPhase3Btn.addEventListener('click', () => {
+            // 设置初始速度
+            const velocities = [
+                parseFloat(velocity1.value) * 0.5,
+                parseFloat(velocity2.value) * 0.5,
+                parseFloat(velocity3.value) * 0.5
+            ];
+            
+            // 随机方向
+            for (let i = 0; i < 3; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                stars[i].vx = Math.cos(angle) * velocities[i];
+                stars[i].vy = Math.sin(angle) * velocities[i];
+            }
+            
+            phase2.classList.remove('active');
+            phase3.classList.add('active');
+            
+            startSimulation();
+        });
+        
+        // 开始模拟
+        function startSimulation() {
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+            
+            // 绘制初始状态
+            drawStars();
+            
+            // 开始动画循环
+            animate();
+        }
+        
+        // 动画循环
+        function animate() {
+            if (isPaused) return;
+            
+            updatePhysics();
+            drawStars();
+            checkSpecialEvents();
+            
+            animationId = requestAnimationFrame(animate);
+        }
+        
+        // 更新物理状态
+        function updatePhysics() {
+            const G = 0.1; // 引力常数
+            
+            // 计算引力
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 3; j++) {
+                    if (i === j) continue;
+                    
+                    const dx = stars[j].x - stars[i].x;
+                    const dy = stars[j].y - stars[i].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    
+                    // 防止除零和过近导致的数值不稳定
+                    if (dist < stars[i].radius + stars[j].radius) {
+                        // 碰撞处理 - 停止模拟
+                        cancelAnimationFrame(animationId);
+                        showSpecialEvent("恒星相撞！模拟停止");
+                        return;
+                    }
+                    
+                    const force = G * stars[i].mass * stars[j].mass / (dist * dist);
+                    const fx = force * dx / dist;
+                    const fy = force * dy / dist;
+                    
+                    stars[i].vx += fx / stars[i].mass;
+                    stars[i].vy += fy / stars[i].mass;
+                }
+            }
+            
+            // 更新位置
+            for (let i = 0; i < 3; i++) {
+                stars[i].x += stars[i].vx;
+                stars[i].y += stars[i].vy;
+                
+                // 边界反弹（可选）
+                if (stars[i].x < 0 || stars[i].x > simulationCanvas.width) {
+                    stars[i].vx *= -0.95;
+                }
+                if (stars[i].y < 0 || stars[i].y > simulationCanvas.height) {
+                    stars[i].vy *= -0.95;
+                }
+            }
+        }
+        
+        // 绘制恒星
+        function drawStars() {
+            simCtx.clearRect(0, 0, simulationCanvas.width, simulationCanvas.height);
+            
+            // 绘制轨迹（浅灰色）
+            for (let i = 0; i < 3; i++) {
+                if (!stars[i].trail) stars[i].trail = [];
+                stars[i].trail.push({x: stars[i].x, y: stars[i].y});
+                
+                if (stars[i].trail.length > 50) {
+                    stars[i].trail.shift();
+                }
+                
+                // 绘制轨迹
+                simCtx.beginPath();
+                simCtx.moveTo(stars[i].trail[0].x, stars[i].trail[0].y);
+                for (let j = 1; j < stars[i].trail.length; j++) {
+                    simCtx.lineTo(stars[i].trail[j].x, stars[i].trail[j].y);
+                }
+                simCtx.strokeStyle = 'rgba(200, 200, 200, 0.5)';
+                simCtx.stroke();
+            }
+            
+            // 绘制恒星
+            for (let i = 0; i < 3; i++) {
+                simCtx.beginPath();
+                simCtx.arc(stars[i].x, stars[i].y, stars[i].radius, 0, Math.PI * 2);
+                
+                // 根据质量设置不同灰度
+                const gray = 50 + Math.min(150, stars[i].mass * 30);
+                simCtx.fillStyle = `rgb(${gray}, ${gray}, ${gray})`;
+                simCtx.fill();
+                
+                // 添加编号
+                simCtx.fillStyle = '#fff';
+                simCtx.font = '10px Arial';
+                simCtx.textAlign = 'center';
+                simCtx.textBaseline = 'middle';
+                simCtx.fillText(i+1, stars[i].x, stars[i].y);
+            }
+        }
+        
+        // 检查特殊事件
+        function checkSpecialEvents() {
+            // 计算恒星之间的距离
+            const dist12 = Math.sqrt(Math.pow(stars[0].x - stars[1].x, 2) + Math.pow(stars[0].y - stars[1].y, 2));
+            const dist13 = Math.sqrt(Math.pow(stars[0].x - stars[2].x, 2) + Math.pow(stars[0].y - stars[2].y, 2));
+            const dist23 = Math.sqrt(Math.pow(stars[1].x - stars[2].x, 2) + Math.pow(stars[1].y - stars[2].y, 2));
+            
+            // 计算相对速度
+            const speed1 = Math.sqrt(stars[0].vx * stars[0].vx + stars[0].vy * stars[0].vy);
+            const speed2 = Math.sqrt(stars[1].vx * stars[1].vx + stars[1].vy * stars[1].vy);
+            const speed3 = Math.sqrt(stars[2].vx * stars[2].vx + stars[2].vy * stars[2].vy);
+            
+            // 飞星不动：一个恒星远离另外两个且速度接近0
+            if ((dist12 > 200 && dist13 > 200 && speed1 < 0.1) ||
+                (dist12 > 200 && dist23 > 200 && speed2 < 0.1) ||
+                (dist13 > 200 && dist23 > 200 && speed3 < 0.1)) {
+                showSpecialEvent("飞星不动");
+                return;
+            }
+            
+            // 三体凌空：三个恒星形成近似等边三角形
+            const avgDist = (dist12 + dist13 + dist23) / 3;
+            const distVariance = (Math.pow(dist12 - avgDist, 2) + Math.pow(dist13 - avgDist, 2) + Math.pow(dist23 - avgDist, 2)) / 3;
+            
+            if (distVariance < 1000 && avgDist < 250) {
+                showSpecialEvent("三体凌空");
+                return;
+            }
+            
+            // 二日凌空：两个恒星非常接近
+            if (dist12 < 50 || dist13 < 50 || dist23 < 50) {
+                showSpecialEvent("二日凌空");
+                return;
+            }
+        }
+        
+        // 显示特殊事件
+        function showSpecialEvent(text) {
+            specialEvent.textContent = text;
+            specialEvent.style.display = 'block';
+            
+            setTimeout(() => {
+                specialEvent.style.display = 'none';
+            }, 3000);
+        }
+        
+        // 重新开始
+        restartBtn.addEventListener('click', () => {
+            cancelAnimationFrame(animationId);
+            stars = [];
+            positionsSelected = 0;
+            phase3.classList.remove('active');
+            phase1.classList.add('active');
+        });
+        
+        // 暂停/继续
+        pauseBtn.addEventListener('click', () => {
+            isPaused = !isPaused;
+            pauseBtn.textContent = isPaused ? '继续' : '暂停';
+            
+            if (!isPaused) {
+                animate();
+            }
+        });
+        
+        // 恒星信息提示
+        simulationCanvas.addEventListener('mousemove', (e) => {
+            const rect = simulationCanvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            let hoveredStar = null;
+            
+            for (let i = 0; i < 3; i++) {
+                const dx = stars[i].x - x;
+                const dy = stars[i].y - y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                
+                if (dist < stars[i].radius) {
+                    hoveredStar = stars[i];
+                    break;
+                }
+            }
+            
+            if (hoveredStar) {
+                const speed = Math.sqrt(hoveredStar.vx * hoveredStar.vx + hoveredStar.vy * hoveredStar.vy);
+                starInfo.textContent = `质量: ${hoveredStar.mass.toFixed(1)} | 速度: ${speed.toFixed(2)}`;
+                starInfo.style.opacity = '1';
+                starInfo.style.left = (e.clientX + 10) + 'px';
+                starInfo.style.top = (e.clientY + 10) + 'px';
+            } else {
+                starInfo.style.opacity = '0';
+            }
+        });
+        
+        simulationCanvas.addEventListener('mouseleave', () => {
+            starInfo.style.opacity = '0';
+        });
+    </script>
+</body>
+</html>
